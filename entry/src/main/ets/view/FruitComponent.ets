@@ -13,11 +13,5 @@ export struct FruitComponent {
         x: this.fruit.x - this.fruit.radius,
         y: this.fruit.y - this.fruit.radius
       })
-      .shadow({
-        radius: 5,
-        color: 'rgba(0, 0, 0, 0.3)',
-        offsetX: 2,
-        offsetY: 2
-      })
   }
 }

@@ -19,11 +19,15 @@ export class PhysicsEngine {
       }
     }
 
-    this.checkCollisions();
+    for (let i = 0; i < 3; i++) {
+      this.checkCollisions();
+    }
 
     for (const fruit of this.fruits) {
       this.enforceBoundaries(fruit);
     }
+
+    this.checkStability();
   }
 
   private checkBoundaries(fruit: Fruit): void {
@@ -144,5 +148,44 @@ export class PhysicsEngine {
       fruit.y = fruit.radius;
       fruit.vy = 0;
     }
+  }
+
+  private checkStability(): void {
+    for (const fruit of this.fruits) {
+      if (!fruit.isDropping) {
+        continue;
+      }
+
+      const isOnGround = fruit.y + fruit.radius >= this.gameHeight - 1;
+      const isSupported = this.hasSupport(fruit);
+
+      if (isOnGround || isSupported) {
+        if (Math.abs(fruit.vy) < 0.5 && Math.abs(fruit.vx) < 0.5) {
+          fruit.vy = 0;
+          fruit.vx = 0;
+          fruit.isDropping = false;
+        }
+      }
+    }
+  }
+
+  private hasSupport(fruit: Fruit): boolean {
+    for (const other of this.fruits) {
+      if (other.id === fruit.id) {
+        continue;
+      }
+
+      const dx = other.x - fruit.x;
+      const dy = other.y - fruit.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const minDistance = fruit.radius + other.radius;
+
+      if (distance < minDistance + 2) {
+        if (other.y > fruit.y && Math.abs(dx) < (fruit.radius + other.radius) * 0.8) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 }

@@ -102,20 +102,15 @@ export struct GamePage {
           x: this.dropPosition - GameConfig.FRUITS[this.nextFruitLevel].radius,
           y: 50 - GameConfig.FRUITS[this.nextFruitLevel].radius
         })
-        .opacity(0.6)
-        .shadow({
-          radius: 5,
-          color: 'rgba(0, 0, 0, 0.3)',
-          offsetX: 2,
-          offsetY: 2
-        })
 
       Text(GameConfig.FRUITS[this.nextFruitLevel].name)
         .fontSize(14)
         .fontColor('#8B4513')
+        .width(60)
+        .textAlign(TextAlign.Center)
         .position({
           x: this.dropPosition - 30,
-          y: 10
+          y: 50 - GameConfig.FRUITS[this.nextFruitLevel].radius - 19
         })
     }
   }
