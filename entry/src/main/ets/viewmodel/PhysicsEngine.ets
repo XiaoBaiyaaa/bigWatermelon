@@ -5,6 +5,7 @@ export class PhysicsEngine {
   private fruits: Fruit[] = [];
   private gameWidth: number = GameConfig.GAME_WIDTH;
   private gameHeight: number = GameConfig.GAME_HEIGHT;
+  private frameCount: number = 0;
 
   setFruits(fruits: Fruit[]): void {
     this.fruits = fruits;
@@ -19,15 +20,17 @@ export class PhysicsEngine {
       }
     }
 
-    for (let i = 0; i < 3; i++) {
-      this.checkCollisions();
-    }
+    this.checkCollisions();
 
     for (const fruit of this.fruits) {
       this.enforceBoundaries(fruit);
     }
 
-    this.checkStability();
+    this.frameCount++;
+
+    if (this.frameCount % 2 === 0) {
+      this.checkStability();
+    }
   }
 
   private checkBoundaries(fruit: Fruit): void {
@@ -64,6 +67,10 @@ export class PhysicsEngine {
           continue;
         }
 
+        if (!fruitA.isDropping && !fruitB.isDropping) {
+          continue;
+        }
+
         if (fruitA.isCollidingWith(fruitB)) {
           this.resolveCollision(fruitA, fruitB);
         }
@@ -84,6 +91,12 @@ export class PhysicsEngine {
     const nx = dx / distance;
     const ny = dy / distance;
 
+    const bothStatic = !fruitA.isDropping && !fruitB.isDropping;
+
+    if (bothStatic) {
+      return;
+    }
+
     const totalWeight = fruitA.weight + fruitB.weight;
     const ratioA = fruitB.weight / totalWeight;
     const ratioB = fruitA.weight / totalWeight;
@@ -96,22 +109,28 @@ export class PhysicsEngine {
     this.enforceBoundaries(fruitA);
     this.enforceBoundaries(fruitB);
 
-    const dvx = fruitB.vx - fruitA.vx;
-    const dvy = fruitB.vy - fruitA.vy;
-    const dvn = dvx * nx + dvy * ny;
-
-    if (dvn > 0) {
-      const restitution = GameConfig.BOUNCE;
-      const impulse = (-(1 + restitution) * dvn) / totalWeight;
-
-      fruitA.vx -= impulse * fruitB.weight * nx;
-      fruitA.vy -= impulse * fruitB.weight * ny;
-      fruitB.vx += impulse * fruitA.weight * nx;
-      fruitB.vy += impulse * fruitA.weight * ny;
-
-      fruitA.applyFriction();
-      fruitB.applyFriction();
+    if (!fruitA.isDropping && fruitB.isDropping) {
+      if (Math.abs(fruitB.vy) < 1.0 && Math.abs(fruitB.vx) < 1.0) {
+        fruitB.vx = 0;
+        fruitB.vy = 0;
+        fruitB.isDropping = false;
+      }
+      return;
     }
+
+    if (!fruitB.isDropping && fruitA.isDropping) {
+      if (Math.abs(fruitA.vy) < 1.0 && Math.abs(fruitA.vx) < 1.0) {
+        fruitA.vx = 0;
+        fruitA.vy = 0;
+        fruitA.isDropping = false;
+      }
+      return;
+    }
+
+    fruitA.vx = 0;
+    fruitA.vy = 0;
+    fruitB.vx = 0;
+    fruitB.vy = 0;
   }
 
   canDropAt(x: number, radius: number): boolean {
@@ -153,6 +172,13 @@ export class PhysicsEngine {
   private checkStability(): void {
     for (const fruit of this.fruits) {
       if (!fruit.isDropping) {
+        const isOnGround = fruit.y + fruit.radius >= this.gameHeight - 1;
+        const isSupported = this.hasSupport(fruit);
+
+        if (!isOnGround && !isSupported) {
+          fruit.isDropping = true;
+          fruit.vy = 0.5;
+        }
         continue;
       }
 
@@ -164,6 +190,59 @@ export class PhysicsEngine {
           fruit.vy = 0;
           fruit.vx = 0;
           fruit.isDropping = false;
+        }
+      }
+    }
+
+    for (const fruit of this.fruits) {
+      if (!fruit.isDropping) {
+        fruit.vx = 0;
+        fruit.vy = 0;
+      }
+    }
+
+    if (this.frameCount % 4 === 0) {
+      this.ensureNoOverlap();
+    }
+  }
+
+  private ensureNoOverlap(): void {
+    for (let i = 0; i < this.fruits.length; i++) {
+      for (let j = i + 1; j < this.fruits.length; j++) {
+        const fruitA = this.fruits[i];
+        const fruitB = this.fruits[j];
+
+        const dx = fruitB.x - fruitA.x;
+        const dy = fruitB.y - fruitA.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const minDistance = fruitA.radius + fruitB.radius;
+
+        if (distance < minDistance) {
+          const overlap = minDistance - distance;
+          const nx = dx / distance;
+          const ny = dy / distance;
+
+          if (!fruitA.isDropping && !fruitB.isDropping) {
+            const ratioA = 0.5;
+            const ratioB = 0.5;
+            fruitA.x -= nx * overlap * ratioA;
+            fruitA.y -= ny * overlap * ratioA;
+            fruitB.x += nx * overlap * ratioB;
+            fruitB.y += ny * overlap * ratioB;
+          } else if (!fruitA.isDropping && fruitB.isDropping) {
+            fruitB.x += nx * overlap;
+            fruitB.y += ny * overlap;
+          } else if (fruitA.isDropping && !fruitB.isDropping) {
+            fruitA.x -= nx * overlap;
+            fruitA.y -= ny * overlap;
+          } else if (fruitA.isDropping && fruitB.isDropping) {
+            const ratioA = 0.5;
+            const ratioB = 0.5;
+            fruitA.x -= nx * overlap * ratioA;
+            fruitA.y -= ny * overlap * ratioA;
+            fruitB.x += nx * overlap * ratioB;
+            fruitB.y += ny * overlap * ratioB;
+          }
         }
       }
     }
@@ -181,7 +260,10 @@ export class PhysicsEngine {
       const minDistance = fruit.radius + other.radius;
 
       if (distance < minDistance + 2) {
-        if (other.y > fruit.y && Math.abs(dx) < (fruit.radius + other.radius) * 0.8) {
+        const verticalGap = (other.y - other.radius) - (fruit.y + fruit.radius);
+        const horizontalOverlap = (fruit.radius + other.radius) - Math.abs(dx);
+
+        if (verticalGap >= -2 && verticalGap <= 5 && horizontalOverlap > 0) {
           return true;
         }
       }

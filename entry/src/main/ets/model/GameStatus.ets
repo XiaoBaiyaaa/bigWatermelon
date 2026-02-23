@@ -18,6 +18,7 @@ export class GameStatus {
   dropPosition: number;
   gameTime: number;
   comboCount: number;
+  lastDropTime: number;
 
   constructor() {
     this.state = GameState.IDLE;
@@ -28,6 +29,7 @@ export class GameStatus {
     this.dropPosition = 200;
     this.gameTime = 0;
     this.comboCount = 0;
+    this.lastDropTime = 0;
   }
 
   addScore(points: number): void {

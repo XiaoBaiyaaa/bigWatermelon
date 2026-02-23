@@ -98,6 +98,7 @@ export class GameViewModel {
 
     this.gameStatus.addFruit(fruit);
     this.gameStatus.nextFruitLevel = this.gameLogic.getNextFruitLevel();
+    this.gameStatus.lastDropTime = Date.now();
 
     return true;
   }

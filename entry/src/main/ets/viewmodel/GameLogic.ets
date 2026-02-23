@@ -97,11 +97,30 @@ export class GameLogic {
   }
 
   checkGameOver(): boolean {
+    let hasOverflowingFruit = false;
+    let hasStableFruitOnGround = false;
+    const currentTime = Date.now();
+    const timeSinceLastDrop = currentTime - this.gameStatus.lastDropTime;
+
+    if (timeSinceLastDrop < 500) {
+      return false;
+    }
+
     for (const fruit of this.gameStatus.fruits) {
-      if (fruit.y - fruit.radius < 100 && !fruit.isDropping) {
-        return true;
+      if (!fruit.isDropping && Math.abs(fruit.vx) < 0.1 && Math.abs(fruit.vy) < 0.1) {
+        if (fruit.y + fruit.radius >= GameConfig.GAME_HEIGHT - 2) {
+          hasStableFruitOnGround = true;
+        }
+        if (fruit.y - fruit.radius < 50) {
+          hasOverflowingFruit = true;
+        }
       }
     }
+
+    if (hasStableFruitOnGround && hasOverflowingFruit) {
+      return true;
+    }
+
     return false;
   }
 
