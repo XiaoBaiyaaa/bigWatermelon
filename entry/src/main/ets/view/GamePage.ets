@@ -94,24 +94,22 @@ export struct GamePage {
   @Builder
   buildNextFruitIndicator() {
     if (this.gameState === GameState.PLAYING && this.nextFruitLevel >= 0 && this.nextFruitLevel < GameConfig.FRUITS.length) {
-      Circle()
-        .width(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
-        .height(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
-        .fill(GameConfig.FRUITS[this.nextFruitLevel].color)
-        .position({
-          x: this.dropPosition - GameConfig.FRUITS[this.nextFruitLevel].radius,
-          y: 50 - GameConfig.FRUITS[this.nextFruitLevel].radius
-        })
+      Stack() {
+        Circle()
+          .width(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
+          .height(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
+          .fill(GameConfig.FRUITS[this.nextFruitLevel].color)
 
-      Text(GameConfig.FRUITS[this.nextFruitLevel].name)
-        .fontSize(14)
-        .fontColor('#8B4513')
-        .width(60)
-        .textAlign(TextAlign.Center)
-        .position({
-          x: this.dropPosition - 30,
-          y: 50 - GameConfig.FRUITS[this.nextFruitLevel].radius - 19
-        })
+        Text(GameConfig.FRUITS[this.nextFruitLevel].emoji)
+          .fontSize(GameConfig.FRUITS[this.nextFruitLevel].radius)
+          .fontWeight(FontWeight.Bold)
+      }
+      .width(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
+      .height(GameConfig.FRUITS[this.nextFruitLevel].radius * 2)
+      .position({
+        x: this.dropPosition - GameConfig.FRUITS[this.nextFruitLevel].radius,
+        y: 50 - GameConfig.FRUITS[this.nextFruitLevel].radius
+      })
     }
   }
 
